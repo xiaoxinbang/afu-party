@@ -1,103 +1,84 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1220">
-<title>孝心帮 · 阿福 AI 入口</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>孝心帮 · 阿福 | 一句话出片 · 现场演示</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
- background:radial-gradient(120% 70% at 50% 0%,#1a2b4d 0%,#0b1220 58%,#070c15 100%);
- color:#eef3ff;min-height:100vh;padding:20px 16px 44px;max-width:820px;margin:0 auto}
-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15px}
-.dot{width:11px;height:11px;border-radius:50%;background:linear-gradient(135deg,#ff8a5c,#e34b3c);
- box-shadow:0 0 16px rgba(255,138,92,.85)}
-.nav{font-size:12px;color:#8fa2c4}
-h1{font-size:31px;line-height:1.22;font-weight:800;margin:8px 0 10px}
-h1 em{font-style:normal;background:linear-gradient(90deg,#ffc46b,#ff7043);
- -webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{color:#a4b6d4;font-size:14.5px;line-height:1.75}
-.btn{display:block;text-align:center;text-decoration:none;border-radius:15px;
- padding:16px;font-weight:800;font-size:17px;margin:14px 0}
-.btn-main{color:#1c1020;background:linear-gradient(150deg,#ffc46b,#ff7043);
- box-shadow:0 12px 28px rgba(255,120,70,.28)}
-.btn-ghost{color:#dfe9ff;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05)}
-.h2{font-size:12.5px;letter-spacing:2px;color:#7f93b4;margin:26px 0 10px}
-.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.plan{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);
- border-radius:15px;padding:14px 12px;text-align:center}
-.plan .p{font-size:22px;font-weight:800;color:#ffb86b}
-.plan .u{font-size:11px;color:#8fa2c4;margin-top:2px}
-.plan .n{font-size:12.5px;margin-bottom:6px}
-.plan.hot{border-color:rgba(255,140,90,.55);background:rgba(255,120,70,.10)}
-.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);
- border-radius:15px;padding:15px;margin-bottom:10px}
-.card h3{font-size:15px;margin-bottom:6px}
-.card p{font-size:12.8px;color:#93a6c6;line-height:1.7}
-.row{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;
- background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
- border-radius:13px;margin-bottom:9px;font-size:14px}
+ background:radial-gradient(120% 60% at 50% 0%,#1a2b4d,#0b1220 60%,#070c15);
+ color:#eef3ff;padding:20px 16px 48px;max-width:860px;margin:0 auto;line-height:1.7}
+h1{font-size:26px;margin-bottom:8px}
+h1 em{font-style:normal;background:linear-gradient(90deg,#ffc46b,#ff7043);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#9fb2d0;font-size:14px;margin-bottom:18px}
+h2{font-size:16px;color:#ffb86b;margin:26px 0 10px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:14px;margin-bottom:12px}
+video{width:100%;border-radius:12px;background:#000;display:block}
+.cap{font-size:12.5px;color:#93a6c6;margin-top:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
+.row:last-child{border:0}
 .row b{color:#ffb86b}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tag{font-size:10.5px;padding:2px 7px;border-radius:7px;background:rgba(51,214,159,.16);color:#7ce8c4;margin-left:6px}
-footer{text-align:center;color:#5d6f8d;font-size:11.5px;line-height:2;margin-top:30px}
+.note{color:#7f93b4;font-size:12px;margin-top:10px}
+img{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.1);display:block}
 </style>
 </head>
 <body>
 
-<header>
-  <div class="logo"><span class="dot"></span>孝心帮 · 阿福</div>
-  <div class="nav">AI 入口 v1.0</div>
-</header>
+<h1>孝心帮 · 阿福<br><em>一句话，直接给结果</em></h1>
+<div class="sub">不用装一堆 APP、不用学提示词：说话 → 它办好 → 结果自己弹出来。<br>
+下面是真机跑出来的样片和界面，不是概念图。</div>
 
-<h1>一个入口<br><em>接住家里所有人的 AI</em></h1>
-<div class="lead">不用再装一堆 APP：说话就办事、打开文件、看图识字、写方案。<br>
-盒子断网也能跑，数据不出门。</div>
-
-<a class="btn btn-main" href="#plans">看会员与盒子</a>
-<a class="btn btn-ghost" href="#plans">看会员与盒子</a>
-
-<div class="h2">会员（自用省钱，分享赚钱）</div>
-<div class="plans" id="plans">
-  <div class="plan"><div class="n">季度</div><div class="p">99</div><div class="u">元 / 3 个月</div></div>
-  <div class="plan"><div class="n">半年</div><div class="p">199</div><div class="u">元 / 6 个月</div></div>
-  <div class="plan hot"><div class="n">全年 <span class="tag">推荐</span></div><div class="p">299</div><div class="u">元 / 12 个月</div></div>
+<h2>① 一句话出的片子（真机生成，含配音 + 字幕）</h2>
+<div class="grid">
+  <div class="card">
+    <video controls preload="metadata" playsinline src="media/clip1.mp4"></video>
+    <div class="cap">1080×1920 竖屏 · 31.9 秒 · 生成耗时 <b style="color:#ffb86b">104 秒</b></div>
+  </div>
+  <div class="card">
+    <video controls preload="metadata" playsinline src="media/clip2.mp4"></video>
+    <div class="cap">1080×1920 竖屏 · 32.5 秒 · 生成耗时 <b style="color:#ffb86b">96 秒</b></div>
+  </div>
 </div>
-<div class="card" style="margin-top:10px">
-  <p>市面上文案、绘图、客服、剪映、办公 AI 各买一份，一个人每月 200–400 元；这里一次接住全部，约 <b style="color:#ffb86b">25 元/月</b>。<br>
-  会员分享给朋友成交，还能拿 <b style="color:#ffb86b">20%–35%</b> 佣金。</p>
+<div class="note">画面来自素材库，文案与配音为本机生成；要“AI 凭空生成画面”需另接云端，价格另计。</div>
+
+<h2>② 界面（手机 / 电脑 同一份页面）</h2>
+<div class="grid">
+  <div class="card"><img src="media/ui-mobile.png" alt="手机界面"><div class="cap">手机：按住说话，结果自动弹出</div></div>
+  <div class="card"><img src="media/ui-pc.png" alt="电脑界面"><div class="cap">电脑：左场景 / 中对话 / 右结果</div></div>
 </div>
 
-<div class="h2">盒子（本地算力 · 断网可用）</div>
-<div class="row"><div>专业版 <span class="tag">RK3588 · 16G</span></div><div><b>¥9,800</b></div></div>
-<div class="row"><div>企业版 <span class="tag">私有部署 · 数据不出门</span></div><div><b>¥19,800</b></div></div>
+<h2>③ 能做什么 · 做不到什么</h2>
 <div class="card">
-  <p>预装：阿福入口 + Qwen 本地模型 + OpenClaw 智能体 + 本地知识库。<br>
-  插电连屏即用，不依赖云、不挑电脑；企业版支持多门店与私有工作流。</p>
+  <div class="row"><span>说话问答 / 查状态 / 打开文件</span><b>✅ 本地，毫秒级</b></div>
+  <div class="row"><span>写文案、方案（500–2000 字）</span><b>✅ 本地</b></div>
+  <div class="row"><span>看截图识字（发票、价格表）</span><b>⚠️ 会漏字，会告诉你漏哪个</b></div>
+  <div class="row"><span>一条 30 秒竖屏片（配音+字幕）</span><b>✅ 约 1.5–2 分钟</b></div>
+  <div class="row"><span>断网还能用</span><b>✅ 盒子版</b></div>
+  <div class="row"><span>AI 凭空生成画面（Sora 类）</span><b>❌ 需云端付费</b></div>
 </div>
 
-<div class="h2">它能干什么</div>
-<div class="grid2">
-  <div class="card"><h3>说话就办事</h3><p>"打开方案""查服务器""写一段活动文案"——直接给你结果，不是聊天</p></div>
-  <div class="card"><h3>看图识字</h3><p>发一张截图，读出文字与数字，漏了会说漏了哪个</p></div>
-  <div class="card"><h3>长文不卡</h3><p>秒回"在办"，十几秒出稿，办完自动打开给你</p></div>
-  <div class="card"><h3>本地隐私</h3><p>盒子版数据不出门，断网也能答</p></div>
+<h2>④ 价格</h2>
+<div class="card">
+  <div class="row"><span>会员（季度 / 半年 / 全年）</span><b>99 / 199 / 299</b></div>
+  <div class="row"><span>家庭版盒子</span><b>6,980</b></div>
+  <div class="row"><span>专业版盒子</span><b>9,980</b></div>
+  <div class="row"><span>企业版盒子（含独显 · 多门店）</span><b>19,988</b></div>
 </div>
 
-<div class="h2">分销与门店</div>
-<div class="row"><div>会员分销佣金</div><div><b>20%–35%</b></div></div>
-<div class="row"><div>盒子阶梯拿货</div><div><b>8,330 → 5,880</b></div></div>
-<div class="row"><div>门店活动弹药</div><div><b>1 折实物 + 抵用券</b></div></div>
+<h2>⑤ 现场体验</h2>
+<div class="card">
+  实时 AI 对话在演示现场用<b>本机盒子</b>直接演示：连现场 Wi-Fi 或手机热点即可，
+  能看到“说话 → 出结果 → 自动打开”的完整过程。
+  <div class="cap">想在自己手机上试：让演示的人打开 <b>/demo</b> 页面，扫二维码即可。</div>
+</div>
 
-<a class="btn btn-main" href="#plans">现在就用 · 联系客服开通</a>
-
-<footer>
-孝心帮（福建）网络科技 · 阿福 AI 入口<br>
+<div class="note" style="text-align:center;margin-top:26px">
+孝心帮（福建）网络科技 · 阿福入口 v1.0<br>
 AI 是工具，解决问题；问题背后是收入。
-</footer>
+</div>
 
 </body>
 </html>
-
