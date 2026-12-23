@@ -2,71 +2,78 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>孝心帮 · 阿福 | 一句话出片 · 现场演示</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>孝心帮 · 阿福 | 开口就给结果</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
- background:radial-gradient(120% 60% at 50% 0%,#1a2b4d,#0b1220 60%,#070c15);
- color:#eef3ff;padding:20px 16px 48px;max-width:860px;margin:0 auto;line-height:1.7}
-h1{font-size:26px;margin-bottom:8px}
-h1 em{font-style:normal;background:linear-gradient(90deg,#ffc46b,#ff7043);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:#9fb2d0;font-size:14px;margin-bottom:18px}
-h2{font-size:16px;color:#ffb86b;margin:26px 0 10px}
-.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:14px;margin-bottom:12px}
-video{width:100%;border-radius:12px;background:#000;display:block}
-.cap{font-size:12.5px;color:#93a6c6;margin-top:8px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:560px){.grid{grid-template-columns:1fr}}
-.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
+ background:radial-gradient(120% 55% at 50% 0%,#1b2c4e,#0b1220 60%,#070c15);
+ color:#eef3ff;padding:22px 18px 46px;max-width:720px;margin:0 auto;line-height:1.75;
+ -webkit-user-select:none;user-select:none}
+h1{font-size:25px;font-weight:800;line-height:1.3}
+h1 em{font-style:normal;background:linear-gradient(90deg,#ffc46b,#ff7043);
+ -webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:#a3b5d3;font-size:14.5px;margin:10px 0 22px}
+.phone{background:#0a1120;border:1px solid rgba(255,255,255,.12);border-radius:26px;
+ padding:26px 18px 30px;text-align:center;margin-bottom:10px}
+.status{font-size:12px;color:#7f93b4;margin-bottom:36px}
+.status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#33d69f;margin-right:6px}
+.dot{width:150px;height:150px;border-radius:50%;margin:0 auto;
+ background:radial-gradient(circle at 35% 30%,#ff9d6b,#e5462f 70%);
+ box-shadow:0 18px 44px rgba(229,70,47,.45),inset 0 -8px 20px rgba(0,0,0,.25);
+ display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;
+ letter-spacing:1px;color:#fff}
+.caption{font-size:12.5px;color:#8296b6;margin-top:16px}
+h2{font-size:15.5px;color:#ffb86b;margin:26px 0 10px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+ border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;
+ border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
 .row:last-child{border:0}
-.row b{color:#ffb86b}
-.note{color:#7f93b4;font-size:12px;margin-top:10px}
-img{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.1);display:block}
+.row b{color:#ffb86b;white-space:nowrap}
+.y{color:#7ce8c4}.n{color:#ff9a76}.w{color:#ffd28a}
+.note{color:#7c90af;font-size:12.5px;margin-top:10px}
+.foot{text-align:center;color:#5d6f8d;font-size:12px;margin-top:28px;line-height:2}
 </style>
 </head>
 <body>
 
 <h1>孝心帮 · 阿福<br><em>一句话，直接给结果</em></h1>
-<div class="sub">不用装一堆 APP、不用学提示词：说话 → 它办好 → 结果自己弹出来。<br>
-下面是真机跑出来的样片和界面，不是概念图。</div>
+<div class="lead">不用装一堆 APP、不用学提示词。<br>开口说一句，它办好，结果自己弹出来。</div>
 
-<h2>① 真实界面（一屏一个按钮，开口就用）</h2>
-<div class="grid">
-  <div class="card"><img src="media/shot-idle.png" alt="待命"><div class="cap">打开就是一句话 + 一个红圆</div></div>
-  <div class="card"><img src="media/shot-speaking.png" alt="朗读中"><div class="cap">回答时自动念，按钮变「暂停」，随时可打断</div></div>
-</div>
-<div class="card"><img src="media/shot-pc.png" alt="电脑版"><div class="cap">电脑上是三栏：场景 / 对话 / 结果</div></div>
-
-<h2>③ 能做什么 · 做不到什么</h2>
-<div class="card">
-  <div class="row"><span>说话问答 / 查状态 / 打开文件</span><b>✅ 本地，毫秒级</b></div>
-  <div class="row"><span>写文案、方案（500–2000 字）</span><b>✅ 本地</b></div>
-  <div class="row"><span>看截图识字（发票、价格表）</span><b>⚠️ 会漏字，会告诉你漏哪个</b></div>
-  <div class="row"><span>一条 30 秒竖屏片（配音+字幕）</span><b>✅ 约 1.5–2 分钟</b></div>
-  <div class="row"><span>断网还能用</span><b>✅ 盒子版</b></div>
-  <div class="row"><span>AI 凭空生成画面（Sora 类）</span><b>❌ 需云端付费</b></div>
+<div class="phone">
+  <div class="status"><i></i>待命</div>
+  <div class="dot">按住说话</div>
+  <div class="caption">真实界面就是这样：一屏只有一个按钮</div>
 </div>
 
-<h2>④ 价格</h2>
+<h2>它能做什么</h2>
 <div class="card">
-  <div class="row"><span>会员（季度 / 半年 / 全年）</span><b>99 / 199 / 299</b></div>
+  <div class="row"><span>说话问答 · 查状态 · 打开文件</span><b class="y">本地 毫秒级</b></div>
+  <div class="row"><span>写文案 / 方案（500–2000 字）</span><b class="y">本地</b></div>
+  <div class="row"><span>看截图识字（价格表、发票）</span><b class="w">会漏字，会告诉你漏哪个</b></div>
+  <div class="row"><span>一条 30 秒竖屏短片（配音+字幕）</span><b class="y">约 1.5–2 分钟</b></div>
+  <div class="row"><span>断网还能用</span><b class="y">盒子版</b></div>
+  <div class="row"><span>AI 凭空生成画面（Sora 类）</span><b class="n">需云端付费</b></div>
+</div>
+
+<h2>价格</h2>
+<div class="card">
+  <div class="row"><span>会员：季度 / 半年 / 全年</span><b>99 / 199 / 299</b></div>
   <div class="row"><span>家庭版盒子</span><b>6,980</b></div>
   <div class="row"><span>专业版盒子</span><b>9,980</b></div>
   <div class="row"><span>企业版盒子（含独显 · 多门店）</span><b>19,988</b></div>
 </div>
 
-<h2>⑤ 现场体验</h2>
+<h2>现场就能试</h2>
 <div class="card">
-  实时 AI 对话在演示现场用<b>本机盒子</b>直接演示：连现场 Wi-Fi 或手机热点即可，
-  能看到“说话 → 出结果 → 自动打开”的完整过程。
-  <div class="cap">想在自己手机上试：让演示的人打开 <b>/demo</b> 页面，扫二维码即可。</div>
+  演示时用笔记本现场打开阿福，手机连同一个 Wi-Fi 或热点，
+  直接说“帮我写个门店活动文案”，它当场出结果、自动打开、念给你听。
+  <div class="note">语音实时体验靠现场设备；这个页面只做介绍，不需要点按钮。</div>
 </div>
 
-<div class="note" style="text-align:center;margin-top:26px">
-孝心帮（福建）网络科技 · 阿福入口 v1.0<br>
-AI 是工具，解决问题；问题背后是收入。
-</div>
+<div class="foot">孝心帮（福建）网络科技 · 阿福入口 v1.0<br>AI 是工具，解决问题；问题背后是收入。</div>
 
 </body>
 </html>
