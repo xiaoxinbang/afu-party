@@ -8,6 +8,8 @@ import json
 import os
 import socket
 import sqlite3
+import tempfile
+import threading
 import time
 from collections import defaultdict, deque
 from datetime import date
@@ -23,6 +25,17 @@ OLLAMA_BASE = os.environ.get("OLLAMA_BASE", "http://127.0.0.1:11434")
 USAGE_LOG = os.path.join(BASE, "usage.jsonl")
 PORT = int(os.environ.get("MVP_PORT", "3007"))
 PUBLIC_ONLY = os.environ.get("AFU_PUBLIC", "") == "1"  # 云端部署：不暴露不可用的本地 Ollama 模型
+app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
+
+# 语音转文字：优先用本地 Whisper 模型；云端首次使用会下载 small 模型
+STT_MODEL_NAME = os.environ.get("STT_MODEL", "small")
+STT_MODEL_PATH = os.environ.get("STT_MODEL_PATH", "")
+if not STT_MODEL_PATH:
+    _candidate = os.path.join(BASE, "..", "abfu", "models", "whisper-small")
+    if os.path.isdir(_candidate):
+        STT_MODEL_PATH = _candidate
+_stt_model = None
+_stt_lock = threading.Lock()
 
 # 模型目录：一个 KEY 下的可选模型 / 自动路由候选
 MODELS = {
@@ -91,13 +104,13 @@ def allowed(ip):
     q = _rate[ip]
     while q and now - q[0] > 60:
         q.popleft()
-    if len(q) >= 20:
+    if len(q) >= 15:
         return False
     q.append(now)
     today = date.today().isoformat()
     if _daily["day"] != today:
         _daily.update({"day": today, "count": 0})
-    if _daily["count"] >= 800:
+    if _daily["count"] >= 400:
         return False
     _daily["count"] += 1
     return True
@@ -224,6 +237,48 @@ def api_models():
         "local_ready": not PUBLIC_ONLY,
         "lan_url": "http://%s:%d/" % (lan_ip(), PORT),
     })
+
+
+def get_stt_model():
+    global _stt_model
+    if _stt_model is None:
+        with _stt_lock:
+            if _stt_model is None:
+                from faster_whisper import WhisperModel
+                _stt_model = WhisperModel(STT_MODEL_PATH or STT_MODEL_NAME, device="cpu", compute_type="int8")
+    return _stt_model
+
+
+@app.route("/api/stt", methods=["POST"])
+def api_stt():
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr or "?").split(",")[0].strip()
+    if not allowed(ip):
+        return jsonify({"error": "语音请求有点快，请稍后再试"}), 429
+    f = request.files.get("audio")
+    if not f:
+        return jsonify({"error": "没有收到录音"}), 400
+    ext = os.path.splitext(f.filename or "")[1].lower()
+    if ext not in (".webm", ".ogg", ".m4a", ".mp4", ".wav", ".mp3"):
+        ext = ".webm"
+    fd, path = tempfile.mkstemp(suffix=ext, dir=BASE)
+    os.close(fd)
+    try:
+        f.save(path)
+        if os.path.getsize(path) < 400:
+            return jsonify({"error": "录音太短，请按住多说一点"}), 400
+        model = get_stt_model()
+        segments, _info = model.transcribe(path, language="zh", vad_filter=True, beam_size=3, condition_on_previous_text=False)
+        text = "".join(seg.text for seg in segments).strip()
+        if not text:
+            return jsonify({"error": "没听清，再说一次"}), 200
+        return jsonify({"text": text})
+    except Exception as e:
+        return jsonify({"error": "语音识别失败：" + type(e).__name__}), 503
+    finally:
+        try:
+            os.remove(path)
+        except Exception:
+            pass
 
 
 @app.route("/api/qr")

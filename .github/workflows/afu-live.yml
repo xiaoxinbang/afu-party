@@ -14,14 +14,24 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: install python deps
+        run: python -m pip install --quiet flask requests qrcode faster-whisper
+
+      - name: warm speech model
+        continue-on-error: true
+        env:
+          STT_MODEL: small
+        run: |
+          python -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"
+
       - name: start server
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           AFU_PUBLIC: "1"
+          STT_MODEL: small
           MVP_PORT: "3007"
         run: |
           cd live
-          python -m pip install --quiet flask requests qrcode
           nohup python app.py > server.log 2>&1 &
           sleep 3
           curl -sS http://127.0.0.1:3007/api/health
