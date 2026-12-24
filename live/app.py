@@ -3,9 +3,12 @@
 一个入口（手机+PC 同一个链接） + 一个KEY（统一模型网关） + 自动路由
 真实调用：DeepSeek 全系 + 本地 Ollama；更多厂商接口按同一 KEY 扩展。
 """
+import asyncio
+import hashlib
 import io
 import json
 import os
+import re
 import socket
 import sqlite3
 import tempfile
@@ -15,7 +18,7 @@ from collections import defaultdict, deque
 from datetime import date
 
 import requests
-from flask import Flask, Response, jsonify, render_template, request, send_from_directory, stream_with_context
+from flask import Flask, Response, jsonify, render_template, request, send_file, send_from_directory, stream_with_context
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__, template_folder=os.path.join(BASE, "templates"), static_folder=os.path.join(BASE, "static"))
@@ -28,6 +31,10 @@ PUBLIC_ONLY = os.environ.get("AFU_PUBLIC", "") == "1"  # 云端部署：不暴�
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
 
 # 语音转文字：优先用本地 Whisper 模型；云端首次使用会下载 small 模型
+TTS_VOICE = os.environ.get("TTS_VOICE", "zh-CN-XiaoxiaoNeural")
+TTS_DIR = os.path.join(BASE, "tts_cache")
+os.makedirs(TTS_DIR, exist_ok=True)
+
 STT_MODEL_NAME = os.environ.get("STT_MODEL", "small")
 STT_MODEL_PATH = os.environ.get("STT_MODEL_PATH", "")
 if not STT_MODEL_PATH:
@@ -279,6 +286,79 @@ def api_stt():
             os.remove(path)
         except Exception:
             pass
+
+
+def speech_text(raw):
+    """把屏幕上的 Markdown 结果改成适合朗读的口语稿，并加一点人味。"""
+    t = raw or ""
+    t = re.sub(r"```.*?```", " ", t, flags=re.S)
+    t = re.sub(r"!\[.*?\]\(.*?\)", "", t)
+    t = re.sub(r"\[(.*?)\]\(.*?\)", r"\1", t)
+    t = re.sub(r"^\s*#{1,6}\s*", "", t, flags=re.M)
+    t = re.sub(r"^\s*[-*+]\s+", "", t, flags=re.M)
+    t = re.sub(r"^\s*\d+[.、]\s*", "", t, flags=re.M)
+    t = t.replace("|", "，").replace("---", "")
+    t = re.sub(r"[*_`>#]", "", t)
+    t = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", t)
+    t = re.sub(r"[ \t]+", " ", t)
+    t = re.sub(r"\n+", "。", t)
+    t = re.sub(r"。+", "。", t).strip("。 \n")
+    if len(t) > 1000:
+        cut = t[:1000]
+        p = max(cut.rfind("。"), cut.rfind("！"), cut.rfind("？"))
+        if p > 350:
+            cut = cut[:p + 1]
+        t = cut + "后面还有内容，你看屏幕。"
+    if not t:
+        return ""
+    if len(t) > 70:
+        h = int(hashlib.sha1(t.encode("utf-8")).hexdigest()[:8], 16)
+        intro = ["好，我给你办好了。", "行，我给你整理好了。", "搞定啦，你听听看。"][h % 3]
+        tail = ["有需要调整的，你直接说。", "你看这样可以吗？", "要改哪里，你告诉我。"][h % 3]
+        return intro + t + tail
+    return "好，" + t
+
+
+@app.route("/api/tts", methods=["POST"])
+def api_tts():
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr or "?").split(",")[0].strip()
+    if not allowed(ip):
+        return jsonify({"error": "语音请求有点快，请稍后再试"}), 429
+    data = request.get_json(silent=True) or {}
+    spoken = speech_text(data.get("text") or "")
+    if not spoken:
+        return jsonify({"error": "没有可朗读的内容"}), 400
+    key = hashlib.sha1((TTS_VOICE + spoken).encode("utf-8")).hexdigest()
+    path = os.path.join(TTS_DIR, key + ".mp3")
+    try:
+        if not os.path.exists(path) or os.path.getsize(path) < 500:
+            import edge_tts
+            async def _make():
+                # Edge TTS 偶尔会 NoAudioReceived；换语气/重试，缓存结果
+                voices = [TTS_VOICE, "zh-CN-YunxiNeural", "zh-CN-XiaoyiNeural", "zh-CN-YunjianNeural"]
+                last = None
+                for attempt in range(8):
+                    voice = voices[attempt % len(voices)]
+                    tmp = path + ".part." + str(time.time_ns())
+                    try:
+                        c = edge_tts.Communicate(spoken, voice, rate="+3%", pitch="+0Hz", volume="+0%")
+                        await c.save(tmp)
+                        if os.path.getsize(tmp) > 500:
+                            os.replace(tmp, path)
+                            return
+                    except Exception as e:
+                        last = e
+                    try:
+                        if os.path.exists(tmp):
+                            os.remove(tmp)
+                    except Exception:
+                        pass
+                    await asyncio.sleep(0.6)
+                raise last or RuntimeError("TTS failed")
+            asyncio.run(_make())
+        return send_file(path, mimetype="audio/mpeg", max_age=3600)
+    except Exception as e:
+        return jsonify({"error": "语音合成失败：" + type(e).__name__}), 503
 
 
 @app.route("/api/qr")

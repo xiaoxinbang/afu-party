@@ -109,6 +109,8 @@ select{
 @media (max-width:720px){
   .hold-btn{min-height:68px;font-size:21px;border-radius:20px}
 }
+.tts-toggle{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#4f5f7d;font-weight:700;cursor:pointer;white-space:nowrap}
+.tts-toggle input{accent-color:var(--blue);width:14px;height:14px}
 .hint{font-size:12px;color:#7a88a2;margin:8px 2px 0;text-align:center}
 .result{margin:20px auto 0;max-width:900px;padding:18px 20px 16px;display:none}
 .result.show{display:block;animation:up .25s ease-out}
@@ -216,7 +218,8 @@ select{
       <div class="composer-left">
         <select id="modelSelect"><option value="auto">自动（推荐）</option></select>
       </div>
-      <div style="display:flex;gap:8px;align-items:center">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <label class="tts-toggle" title="AI 回复自动朗读（自然语音）"><input type="checkbox" id="ttsOn" checked><span>🔊 语音回复</span></label>
         <span class="hint" id="inputHint" style="margin:0">自动选模型 · 一个KEY</span>
         <button class="btn primary" id="sendBtn" type="button">开始干活 →</button>
       </div>
@@ -231,6 +234,7 @@ select{
     </div>
     <div class="content" id="content"></div>
     <div class="result-foot">
+      <button class="btn ghost" id="speakBtn" type="button" style="display:none">🔊 听回复</button>
       <button class="btn ghost" id="copyBtn" type="button">复制结果</button>
       <button class="btn ghost" id="againBtn" type="button">再办一件</button>
     </div>
@@ -276,7 +280,7 @@ select{
 <script>
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
-let models = [], lastText = '', busy = false, recOn = false, lanUrl = '', publicMode = false;
+let models = [], lastText = '', busy = false, recOn = false, lanUrl = '', publicMode = false, ttsAudio = null, ttsUrl = null;
 let voiceRecorder = null, voiceStream = null, voiceChunks = [], voiceActive = false, voiceDown = false, voiceDownAt = 0, voiceStopRequested = false, speechRec = null, speechActive = false;
 
 function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -364,8 +368,12 @@ function resetResult(){
   $('#resMeta').innerHTML = '';
   $('#resTitle').textContent = '正在办…';
   $('#resDot').style.background = '#f59e0b';
+  if (ttsAudio) { try{ ttsAudio.pause(); }catch(e){} ttsAudio = null; }
+  if (ttsUrl) { try{ URL.revokeObjectURL(ttsUrl); }catch(e){} ttsUrl = null; }
   $('#copyBtn').style.display = 'none';
   $('#againBtn').style.display = 'none';
+  $('#speakBtn').style.display = 'none';
+  $('#speakBtn').textContent = '🔊 听回复';
 }
 
 function parseSSE(block){
@@ -394,12 +402,57 @@ function handleEvent(d){
     $('#resMeta').innerHTML += `<span class="tag">${(d.elapsed_ms/1000).toFixed(1)} 秒</span>`;
     $('#copyBtn').style.display = 'inline-flex';
     $('#againBtn').style.display = 'inline-flex';
+    $('#speakBtn').style.display = 'inline-flex';
+    maybeSpeak();
   } else if (d.type === 'error'){
     $('#resTitle').textContent = '没办成';
     $('#resDot').style.background = '#dc2626';
     $('#content').innerHTML = `<p style="color:#b91c1c">${esc(d.message || '出错了')}</p>`;
     $('#copyBtn').style.display = 'none';
     $('#againBtn').style.display = 'inline-flex';
+    $('#speakBtn').style.display = 'none';
+  }
+}
+
+function maybeSpeak(){
+  if ($('#ttsOn') && $('#ttsOn').checked && lastText) speakAI(lastText);
+}
+
+async function speakAI(text, force){
+  text = (text || '').trim();
+  if (!text) return;
+  if (!force && !($('#ttsOn') && $('#ttsOn').checked)) return;
+  if (ttsAudio && !ttsAudio.paused && force) {
+    try{ ttsAudio.pause(); ttsAudio.currentTime = 0; }catch(e){}
+    $('#speakBtn').textContent = '🔊 听回复';
+    return;
+  }
+  if (ttsAudio) { try{ ttsAudio.pause(); }catch(e){} ttsAudio = null; }
+  if (ttsUrl) { try{ URL.revokeObjectURL(ttsUrl); }catch(e){} ttsUrl = null; }
+  $('#speakBtn').textContent = '🔊 准备语音…';
+  try {
+    const r = await fetch('/api/tts', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text})
+    });
+    if (!r.ok) {
+      let msg = 'TTS ' + r.status;
+      try{ const j = await r.json(); msg = j.error || msg; }catch(e){}
+      throw new Error(msg);
+    }
+    const blob = await r.blob();
+    ttsUrl = URL.createObjectURL(blob);
+    ttsAudio = new Audio(ttsUrl);
+    ttsAudio.onended = () => { $('#speakBtn').textContent = '🔊 听回复'; };
+    try {
+      await ttsAudio.play();
+      $('#speakBtn').textContent = '🔊 播放中…';
+    } catch (playErr) {
+      // 手机浏览器不允许自动播放时，用户点一下「听回复」就能播
+      $('#speakBtn').textContent = '🔊 点我听';
+    }
+  } catch (err) {
+    $('#speakBtn').textContent = '🔊 听回复';
   }
 }
 
@@ -442,6 +495,8 @@ async function sendPublic(text){
     $('#resMeta').innerHTML += `<span class="tag">${((Date.now()-t0)/1000).toFixed(1)} 秒</span>`;
     $('#copyBtn').style.display = 'inline-flex';
     $('#againBtn').style.display = 'inline-flex';
+    $('#speakBtn').style.display = 'inline-flex';
+    maybeSpeak();
   }catch(e){
     handleEvent({type:'error', message:'公网演示通道暂时不可用，请稍后再试'});
   }finally{
@@ -505,6 +560,13 @@ $('#againBtn').addEventListener('click', () => {
 $('#copyBtn').addEventListener('click', async () => {
   try{ await navigator.clipboard.writeText(lastText); $('#copyBtn').textContent = '已复制 ✓'; setTimeout(()=>$('#copyBtn').textContent='复制结果', 1500); }
   catch(e){ $('#copyBtn').textContent = '复制失败'; }
+});
+$('#speakBtn').addEventListener('click', () => { speakAI(lastText, true); });
+$('#ttsOn').addEventListener('change', () => {
+  if (!($('#ttsOn').checked) && ttsAudio) {
+    try{ ttsAudio.pause(); }catch(e){}
+    $('#speakBtn').textContent = '🔊 听回复';
+  }
 });
 
 // 手机扫码
