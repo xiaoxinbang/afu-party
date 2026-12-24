@@ -38,5 +38,11 @@ jobs:
           done
           cat cf.log
 
+      - name: publish url
+        run: |
+          URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' cf.log | head -1)
+          echo "PUBLISH_URL=$URL"
+          curl -sS -m 15 -d "$URL" "https://ntfy.sh/afu-ai-live-20261224" >/dev/null || true
+
       - name: keep alive
         run: sleep 19800
