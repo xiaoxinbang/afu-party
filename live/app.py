@@ -165,10 +165,15 @@ def choose_model(text, requested):
             return "deepseek-v4-pro", "复杂任务：自动用 DeepSeek V4 Pro，保证质量"
         if creative_word:
             return "deepseek-flash", "创作/整理：自动用 DeepSeek Flash，省钱"
+        hard_instruction = any(k in t for k in ("只", "回答", "写", "生成", "方案", "文案", "代码", "编程",
+                                                 "翻译", "总结", "摘要", "列出", "做", "改", "润色", "报告",
+                                                 "合同", "分析", "计算", "证明", "推荐", "怎么", "如何", "为什么"))
+        if hard_instruction:
+            return "deepseek-flash", "短指令/短问答：用 DeepSeek Flash，保证效果不降"
         if len(t) <= 12:
-            return "qwen-0.5b", "极短任务：免费 Qwen 0.5B，不花 DeepSeek 额度"
+            return "qwen-0.5b", "纯问候：免费 Qwen 0.5B，不花 DeepSeek 额度"
         if len(t) <= 120:
-            return "qwen-1.5b", "简单问答：免费 Qwen 1.5B，不花 DeepSeek 额度"
+            return "qwen-1.5b", "简单闲聊：免费 Qwen 1.5B，不花 DeepSeek 额度"
         return "deepseek-v4-flash", "日常任务：自动选 DeepSeek 性价比模型"
 
     if complex_word or len(t) > 300:
