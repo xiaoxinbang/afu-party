@@ -273,7 +273,7 @@ def api_stt():
             return jsonify({"error": "没听清，再说一次"}), 200
         return jsonify({"text": text})
     except Exception as e:
-        return jsonify({"error": "语音识别失败：" + type(e).__name__}), 503
+        return jsonify({"error": "语音识别失败：" + type(e).__name__ + "：" + str(e)[:160]}), 503
     finally:
         try:
             os.remove(path)
