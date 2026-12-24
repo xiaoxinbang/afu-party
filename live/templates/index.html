@@ -28,11 +28,12 @@ body:before{
     radial-gradient(520px 420px at 50% 110%,rgba(255,122,69,.10),transparent 65%);
 }
 .wrap{max-width:1080px;margin:0 auto;padding:0 18px 56px}
-header{
-  position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:16px 0 12px;background:linear-gradient(180deg,rgba(244,247,255,.96),rgba(244,247,255,.72) 75%,transparent);
-  backdrop-filter:blur(12px);
+.top-sticky{
+  position:sticky;top:0;z-index:20;
+  background:linear-gradient(180deg,rgba(244,247,255,.97),rgba(244,247,255,.88));
+  backdrop-filter:blur(12px);padding-bottom:6px;
 }
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 8px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:.2px}
 .logo{
   width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:20px;font-weight:800;
@@ -111,6 +112,11 @@ select{
 }
 .tts-toggle{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#4f5f7d;font-weight:700;cursor:pointer;white-space:nowrap}
 .tts-toggle input{accent-color:var(--blue);width:14px;height:14px}
+.audio-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:38px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.86);box-shadow:0 6px 18px rgba(37,99,235,.06);font-size:12px}
+.audio-ctrl{border:1px solid var(--line);background:#fff;color:#33405a;border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.audio-ctrl:hover{border-color:#bfd0ff;color:var(--blue)}
+.audio-status{font-size:11.5px;color:#7a88a2;font-weight:600;margin-left:auto}
+@media (max-width:720px){.audio-bar{padding:6px 10px;gap:6px}.audio-status{display:none}}
 .hint{font-size:12px;color:#7a88a2;margin:8px 2px 0;text-align:center}
 .result{margin:20px auto 0;max-width:900px;padding:18px 20px 16px;display:none}
 .result.show{display:block;animation:up .25s ease-out}
@@ -180,6 +186,7 @@ select{
 </head>
 <body>
 <div class="wrap">
+  <div class="top-sticky">
   <header>
     <div class="brand">
       <div class="logo">福</div>
@@ -191,6 +198,15 @@ select{
       <span class="pill btn" id="modelsBtn">模型库</span>
     </div>
   </header>
+  <div class="audio-bar" id="audioBar">
+    <label class="tts-toggle" title="打开后，AI每次回复都会自动朗读；可暂停、继续、停止">
+      <input type="checkbox" id="ttsOn" checked><span>🔊 自动朗读</span>
+    </label>
+    <button class="audio-ctrl" id="ttsPauseBtn" type="button" style="display:none">▶ 读给我听</button>
+    <button class="audio-ctrl" id="ttsStopBtn" type="button" style="display:none">⏹ 停止</button>
+    <span class="audio-status" id="ttsStatus" aria-live="polite">自动朗读</span>
+  </div>
+  </div>
 
   <section class="hero">
     <div class="eyebrow"><i></i>阿福AI · 手机 / PC 同一个链接</div>
@@ -219,7 +235,6 @@ select{
         <select id="modelSelect"><option value="auto">自动（推荐）</option></select>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <label class="tts-toggle" title="AI 回复自动朗读（自然语音）"><input type="checkbox" id="ttsOn" checked><span>🔊 语音回复</span></label>
         <span class="hint" id="inputHint" style="margin:0">自动选模型 · 一个KEY</span>
         <button class="btn primary" id="sendBtn" type="button">开始干活 →</button>
       </div>
@@ -234,7 +249,6 @@ select{
     </div>
     <div class="content" id="content"></div>
     <div class="result-foot">
-      <button class="btn ghost" id="speakBtn" type="button" style="display:none">🔊 听回复</button>
       <button class="btn ghost" id="copyBtn" type="button">复制结果</button>
       <button class="btn ghost" id="againBtn" type="button">再办一件</button>
     </div>
@@ -272,7 +286,7 @@ select{
 <div class="modal" id="modelsModal">
   <div class="modal-box">
     <div class="modal-head"><h3>模型库</h3><button class="modal-close" data-close="modelsModal">×</button></div>
-    <p style="color:#73809a;font-size:12.5px;margin:0 0 12px">一个KEY已接入 DeepSeek 全系 + Qwen 免费层（云端 Ollama）；点击模型可指定本次使用。Claude / 火山方舟 / 硅基流动 / OpenRouter / DGRID 接口已预留，开通即用。</p>
+    <p style="color:#73809a;font-size:12.5px;margin:0 0 12px">一个KEY已接入 DeepSeek 全系 + Qwen 免费层（云端 Ollama）；点击模型可指定本次使用。本机版另有 Claude Code 本地只读分析（需电脑装 claude）；Claude / 火山方舟 / 硅基流动 / OpenRouter / DGRID 接口已预留，开通即用。</p>
     <div class="model-list" id="modelList"></div>
   </div>
 </div>
@@ -280,7 +294,9 @@ select{
 <script>
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
-let models = [], lastText = '', busy = false, recOn = false, lanUrl = '', publicMode = false, ttsAudio = null, ttsUrl = null;
+let models = [], lastText = '', busy = false, recOn = false, lanUrl = '', publicMode = false;
+let ttsAudio = null, ttsUrl = null, ttsReq = 0, ttsPrimed = false, ttsState = 'idle', ttsControlsVisible = false;
+const AUDIO_SILENT = 'data:audio/wav;base64,UklGRmQBAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
 let voiceRecorder = null, voiceStream = null, voiceChunks = [], voiceActive = false, voiceDown = false, voiceDownAt = 0, voiceStopRequested = false, speechRec = null, speechActive = false;
 
 function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -368,12 +384,11 @@ function resetResult(){
   $('#resMeta').innerHTML = '';
   $('#resTitle').textContent = '正在办…';
   $('#resDot').style.background = '#f59e0b';
-  if (ttsAudio) { try{ ttsAudio.pause(); }catch(e){} ttsAudio = null; }
-  if (ttsUrl) { try{ URL.revokeObjectURL(ttsUrl); }catch(e){} ttsUrl = null; }
+  stopTTS(true);
+  ttsControlsVisible = false;
+  updateTTS();
   $('#copyBtn').style.display = 'none';
   $('#againBtn').style.display = 'none';
-  $('#speakBtn').style.display = 'none';
-  $('#speakBtn').textContent = '🔊 听回复';
 }
 
 function parseSSE(block){
@@ -402,7 +417,8 @@ function handleEvent(d){
     $('#resMeta').innerHTML += `<span class="tag">${(d.elapsed_ms/1000).toFixed(1)} 秒</span>`;
     $('#copyBtn').style.display = 'inline-flex';
     $('#againBtn').style.display = 'inline-flex';
-    $('#speakBtn').style.display = 'inline-flex';
+    ttsControlsVisible = true;
+    updateTTS();
     maybeSpeak();
   } else if (d.type === 'error'){
     $('#resTitle').textContent = '没办成';
@@ -410,26 +426,104 @@ function handleEvent(d){
     $('#content').innerHTML = `<p style="color:#b91c1c">${esc(d.message || '出错了')}</p>`;
     $('#copyBtn').style.display = 'none';
     $('#againBtn').style.display = 'inline-flex';
-    $('#speakBtn').style.display = 'none';
+    stopTTS(true);
+    ttsControlsVisible = false;
+    updateTTS();
   }
+}
+
+function ensureAudio(){
+  if (!ttsAudio) {
+    ttsAudio = new Audio();
+    ttsAudio.preload = 'auto';
+    ttsAudio.addEventListener('ended', () => {
+      if (ttsState === 'playing') { ttsState = 'ended'; updateTTS(); }
+    });
+  }
+  return ttsAudio;
+}
+
+function updateTTS(){
+  const on = $('#ttsOn');
+  const btn = $('#ttsPauseBtn');
+  const stopBtn = $('#ttsStopBtn');
+  const st = $('#ttsStatus');
+  if (!btn) return;
+  if (!ttsControlsVisible) {
+    btn.style.display = 'none';
+    stopBtn.style.display = 'none';
+    return;
+  }
+  btn.style.display = 'inline-flex';
+  const hasAudio = !!(ttsAudio && ttsAudio.src && ttsAudio.src.startsWith('blob:'));
+  stopBtn.style.display = (hasAudio && ['loading','playing','paused','blocked'].includes(ttsState)) ? 'inline-flex' : 'none';
+  if (ttsState === 'loading') {
+    btn.textContent = '… 准备语音';
+    st.textContent = '正在准备语音…';
+  } else if (ttsState === 'playing') {
+    btn.textContent = '⏸ 暂停';
+    st.textContent = '正在朗读…';
+  } else if (ttsState === 'paused') {
+    btn.textContent = '▶ 继续';
+    st.textContent = '已暂停';
+  } else if (ttsState === 'blocked') {
+    btn.textContent = '▶ 点我听';
+    st.textContent = '点上方播放';
+  } else if (ttsState === 'ended') {
+    btn.textContent = '▶ 重播';
+    st.textContent = '读完了';
+  } else if (ttsState === 'error') {
+    btn.textContent = '▶ 读给我听';
+    st.textContent = '语音暂时不可用';
+  } else if (ttsState === 'stopped') {
+    btn.textContent = '▶ 读给我听';
+    st.textContent = '已停止';
+  } else {
+    btn.textContent = '▶ 读给我听';
+    st.textContent = (on && on.checked) ? '自动朗读已开' : '自动朗读已关';
+  }
+}
+
+function stopTTS(clear){
+  ttsReq++;
+  if (ttsAudio) { try{ ttsAudio.pause(); }catch(e){} try{ ttsAudio.currentTime = 0; }catch(e){} }
+  if (ttsUrl) { try{ URL.revokeObjectURL(ttsUrl); }catch(e){} ttsUrl = null; }
+  if (clear && ttsAudio) { try{ ttsAudio.removeAttribute('src'); }catch(e){} }
+  ttsState = 'stopped';
+  updateTTS();
+}
+
+function primeAudio(){
+  if (ttsPrimed) return;
+  if (['loading','playing','paused','blocked'].includes(ttsState)) return;
+  try {
+    const a = ensureAudio();
+    a.src = AUDIO_SILENT;
+    a.play().then(() => {
+      if (ttsState === 'idle' || ttsState === 'stopped') {
+        try{ a.pause(); a.currentTime = 0; a.removeAttribute('src'); }catch(e){}
+      }
+      ttsPrimed = true;
+    }).catch(() => {});
+  } catch(e){}
 }
 
 function maybeSpeak(){
   if ($('#ttsOn') && $('#ttsOn').checked && lastText) speakAI(lastText);
+  else { ttsState = 'idle'; updateTTS(); }
 }
 
 async function speakAI(text, force){
   text = (text || '').trim();
   if (!text) return;
   if (!force && !($('#ttsOn') && $('#ttsOn').checked)) return;
-  if (ttsAudio && !ttsAudio.paused && force) {
-    try{ ttsAudio.pause(); ttsAudio.currentTime = 0; }catch(e){}
-    $('#speakBtn').textContent = '🔊 听回复';
-    return;
-  }
-  if (ttsAudio) { try{ ttsAudio.pause(); }catch(e){} ttsAudio = null; }
+  const myReq = ++ttsReq;
+  if (ttsAudio && !ttsAudio.paused) { try{ ttsAudio.pause(); }catch(e){} }
   if (ttsUrl) { try{ URL.revokeObjectURL(ttsUrl); }catch(e){} ttsUrl = null; }
-  $('#speakBtn').textContent = '🔊 准备语音…';
+  if (ttsAudio) { try{ ttsAudio.removeAttribute('src'); }catch(e){} }
+  ttsState = 'loading';
+  ttsControlsVisible = true;
+  updateTTS();
   try {
     const r = await fetch('/api/tts', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -441,19 +535,56 @@ async function speakAI(text, force){
       throw new Error(msg);
     }
     const blob = await r.blob();
+    if (myReq !== ttsReq) return;
+    const a = ensureAudio();
     ttsUrl = URL.createObjectURL(blob);
-    ttsAudio = new Audio(ttsUrl);
-    ttsAudio.onended = () => { $('#speakBtn').textContent = '🔊 听回复'; };
+    a.src = ttsUrl;
+    a.currentTime = 0;
     try {
-      await ttsAudio.play();
-      $('#speakBtn').textContent = '🔊 播放中…';
+      await a.play();
+      if (myReq !== ttsReq) return;
+      ttsPrimed = true;
+      ttsState = 'playing';
+      updateTTS();
     } catch (playErr) {
-      // 手机浏览器不允许自动播放时，用户点一下「听回复」就能播
-      $('#speakBtn').textContent = '🔊 点我听';
+      if (myReq !== ttsReq) return;
+      // 手机浏览器不允许自动播放时，顶部按钮显示“▶ 点我听”，点一下即可解锁
+      ttsState = 'blocked';
+      updateTTS();
     }
   } catch (err) {
-    $('#speakBtn').textContent = '🔊 听回复';
+    if (myReq !== ttsReq) return;
+    ttsState = 'error';
+    updateTTS();
   }
+}
+
+function toggleTTS(){
+  const a = ensureAudio();
+  if (ttsState === 'playing') {
+    try{ a.pause(); }catch(e){}
+    ttsState = 'paused';
+    updateTTS();
+    return;
+  }
+  if (ttsState === 'paused' || ttsState === 'blocked') {
+    a.play().then(() => {
+      ttsPrimed = true;
+      ttsState = 'playing';
+      updateTTS();
+    }).catch(() => {
+      ttsState = 'blocked';
+      updateTTS();
+    });
+    return;
+  }
+  if (ttsState === 'ended' && a.src && a.src.startsWith('blob:')) {
+    try{ a.currentTime = 0; }catch(e){}
+    a.play().then(() => { ttsState = 'playing'; updateTTS(); }).catch(() => { ttsState = 'blocked'; updateTTS(); });
+    return;
+  }
+  if (ttsState === 'loading') return;
+  speakAI(lastText, true);
 }
 
 async function sendPublic(text){
@@ -495,7 +626,8 @@ async function sendPublic(text){
     $('#resMeta').innerHTML += `<span class="tag">${((Date.now()-t0)/1000).toFixed(1)} 秒</span>`;
     $('#copyBtn').style.display = 'inline-flex';
     $('#againBtn').style.display = 'inline-flex';
-    $('#speakBtn').style.display = 'inline-flex';
+    ttsControlsVisible = true;
+    updateTTS();
     maybeSpeak();
   }catch(e){
     handleEvent({type:'error', message:'公网演示通道暂时不可用，请稍后再试'});
@@ -555,19 +687,43 @@ $$('.chip').forEach(c => c.addEventListener('click', () => {
 }));
 $('#againBtn').addEventListener('click', () => {
   $('#input').value = ''; $('#content').innerHTML=''; lastText='';
+  stopTTS(true); ttsControlsVisible = false; updateTTS();
   $('#resultCard').classList.remove('show'); $('#input').focus();
 });
 $('#copyBtn').addEventListener('click', async () => {
   try{ await navigator.clipboard.writeText(lastText); $('#copyBtn').textContent = '已复制 ✓'; setTimeout(()=>$('#copyBtn').textContent='复制结果', 1500); }
   catch(e){ $('#copyBtn').textContent = '复制失败'; }
 });
-$('#speakBtn').addEventListener('click', () => { speakAI(lastText, true); });
+$('#ttsPauseBtn').addEventListener('click', toggleTTS);
+$('#ttsStopBtn').addEventListener('click', () => {
+  stopTTS(true);
+  ttsControlsVisible = true;
+  updateTTS();
+});
 $('#ttsOn').addEventListener('change', () => {
-  if (!($('#ttsOn').checked) && ttsAudio) {
-    try{ ttsAudio.pause(); }catch(e){}
-    $('#speakBtn').textContent = '🔊 听回复';
+  const on = $('#ttsOn').checked;
+  try{ localStorage.setItem('afu_tts', on ? '1' : '0'); }catch(e){}
+  if (!on) {
+    stopTTS(true);
+    ttsControlsVisible = !!lastText;
+    updateTTS();
+  } else {
+    primeAudio();
+    if (lastText) speakAI(lastText, true);
+    else updateTTS();
   }
 });
+// 用户第一次点“发送/按住说话”时解锁音频，之后自动朗读不再每次需要点
+['pointerdown','click'].forEach(evt => {
+  $('#sendBtn').addEventListener(evt, primeAudio, {passive:true});
+  $('#holdBtn').addEventListener(evt, primeAudio, {passive:true});
+});
+(function initTTS(){
+  let on = true;
+  try{ on = localStorage.getItem('afu_tts') !== '0'; }catch(e){}
+  $('#ttsOn').checked = on;
+  updateTTS();
+})();
 
 // 手机扫码
 $('#qrBtn').addEventListener('click', () => {

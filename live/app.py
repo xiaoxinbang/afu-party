@@ -9,8 +9,10 @@ import io
 import json
 import os
 import re
+import shutil
 import socket
 import sqlite3
+import subprocess
 import tempfile
 import threading
 import time
@@ -74,6 +76,11 @@ MODELS = {
         "provider": "ollama", "model": "afu:latest", "label": "本地 Qwen 0.5B",
         "tag": "本地极速", "desc": "极短问答（本机 Ollama）", "max_tokens": 250, "local": True,
     },
+    "claude-code-local": {
+        "provider": "claude_code", "model": "claude-code", "label": "Claude Code 本地（只读）",
+        "tag": "本机 Agent", "desc": "调用本机 Claude Code：只读分析本机文件（不改文件、不执行命令）；仅本机版显示",
+        "max_tokens": 1200, "local": True,
+    },
     "qwen-0.5b": {
         "provider": "ollama", "model": "qwen2.5:0.5b", "label": "Qwen 0.5B 免费",
         "tag": "免费", "desc": "简单问候/极短任务（云端 Ollama 免费层）", "max_tokens": 180, "local": True, "public_only": True,
@@ -93,6 +100,8 @@ def visible_models():
                 continue
         else:
             if v.get("public_only"):
+                continue
+            if k == "claude-code-local" and not shutil.which("claude"):
                 continue
         out[k] = v
     return out
@@ -262,6 +271,58 @@ def ollama_stream(spec, text):
             yield sse({"type": "error", "message": "本地模型没有返回内容"})
     except Exception as e:
         yield sse({"type": "error", "message": "本地模型不可用：" + type(e).__name__})
+
+
+def claude_code_stream(spec, text):
+    """调用本机 Claude Code（只读工具）。需要本机已安装 claude 并配置好模型。"""
+    exe = shutil.which("claude")
+    if not exe:
+        yield sse({"type": "error", "message": "本机没找到 Claude Code，请先安装并在本机运行 claude"})
+        return
+    workspace = os.environ.get("CLAUDE_WORKSPACE") or os.path.dirname(BASE)
+    args = ["-p", text, "--output-format", "json", "--max-turns", "3",
+            "--allowedTools", "Read,Grep,Glob", "--permission-mode", "plan"]
+    if exe.lower().endswith((".cmd", ".bat")):
+        cmd = ["cmd", "/c", exe] + args
+    else:
+        cmd = [exe] + args
+    try:
+        p = subprocess.run(cmd, cwd=workspace, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=120)
+        out = (p.stdout or "").strip()
+        data = None
+        try:
+            data = json.loads(out)
+        except Exception:
+            for line in reversed(out.splitlines()):
+                line = line.strip()
+                if line.startswith("{"):
+                    try:
+                        data = json.loads(line)
+                        break
+                    except Exception:
+                        continue
+        if not data:
+            tail = (p.stderr or "").strip()[-180:]
+            yield sse({"type": "error", "message": "Claude Code 没有返回结果" + ("：" + tail if tail else "")})
+            return
+        if data.get("is_error"):
+            yield sse({"type": "error", "message": "Claude Code 报错：" + str(data.get("result") or data.get("subtype"))[:220]})
+            return
+        result = (data.get("result") or "").strip()
+        if not result:
+            yield sse({"type": "error", "message": "Claude Code 没有返回内容"})
+            return
+        yield sse({"type": "delta", "text": result})
+        u = data.get("usage") or {}
+        it = u.get("input_tokens") or 0
+        ot = u.get("output_tokens") or 0
+        if it or ot:
+            yield sse({"type": "usage", "usage": {"prompt_tokens": it, "completion_tokens": ot, "total_tokens": it + ot}})
+    except subprocess.TimeoutExpired:
+        yield sse({"type": "error", "message": "Claude Code 超时（>120秒）"})
+    except Exception as e:
+        yield sse({"type": "error", "message": "Claude Code 调用失败：" + type(e).__name__})
 
 
 @app.route("/")
@@ -447,6 +508,8 @@ def api_chat():
                    "reason": reason, "local": bool(spec.get("local"))})
         if spec["provider"] == "deepseek":
             yield from deepseek_stream(spec, text)
+        elif spec["provider"] == "claude_code":
+            yield from claude_code_stream(spec, text)
         else:
             yield from ollama_stream(spec, text)
         elapsed = int((time.time() - t0) * 1000)
