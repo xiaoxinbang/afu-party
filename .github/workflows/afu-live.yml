@@ -1,0 +1,42 @@
+name: afu-live
+
+on:
+  workflow_dispatch:
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: start server
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          AFU_PUBLIC: "1"
+          MVP_PORT: "3007"
+        run: |
+          cd live
+          python -m pip install --quiet flask requests qrcode
+          nohup python app.py > server.log 2>&1 &
+          sleep 3
+          curl -sS http://127.0.0.1:3007/api/health
+
+      - name: start cloudflared tunnel
+        run: |
+          curl -L --retry 3 --retry-delay 2 -o cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x cloudflared
+          nohup ./cloudflared tunnel --url http://127.0.0.1:3007 --no-autoupdate > cf.log 2>&1 &
+          for i in $(seq 1 30); do
+            URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' cf.log | head -1)
+            if [ -n "$URL" ]; then echo "PUBLIC_URL=$URL"; break; fi
+            sleep 2
+          done
+          cat cf.log
+
+      - name: keep alive
+        run: sleep 19800
