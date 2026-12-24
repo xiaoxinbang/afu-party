@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f8ff">
+<title>阿福AI · 一个入口，把活干完</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f4f7ff; --ink:#0f172a; --muted:#62708a; --line:#e4eaf6;
+  --blue:#2563eb; --violet:#7c3aed; --orange:#ff7a45; --green:#16a34a;
+  --card:rgba(255,255,255,.88); --shadow:0 18px 50px rgba(37,99,235,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink);background:var(--bg);-webkit-tap-highlight-color:transparent;
+  min-height:100vh;overflow-x:hidden;
+}
+body:before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(600px 360px at 8% -5%,rgba(37,99,235,.18),transparent 65%),
+    radial-gradient(520px 360px at 100% 0%,rgba(124,58,237,.16),transparent 65%),
+    radial-gradient(520px 420px at 50% 110%,rgba(255,122,69,.10),transparent 65%);
+}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px 56px}
+header{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:16px 0 12px;background:linear-gradient(180deg,rgba(244,247,255,.96),rgba(244,247,255,.72) 75%,transparent);
+  backdrop-filter:blur(12px);
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:.2px}
+.logo{
+  width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:20px;font-weight:800;
+  background:linear-gradient(135deg,var(--blue),var(--violet));box-shadow:0 8px 22px rgba(37,99,235,.28);
+}
+.brand small{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.5px;margin-top:2px}
+.nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--line);border-radius:999px;
+  background:rgba(255,255,255,.7);font-size:12px;color:#35415a;font-weight:700;white-space:nowrap;
+}
+.pill b{color:var(--blue)}
+.pill.btn{cursor:pointer;transition:.15s}
+.pill.btn:hover{border-color:#bfd0ff;background:#fff}
+.hero{padding:34px 0 8px;text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#43506b;background:rgba(255,255,255,.7);
+  border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700}
+.eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(22,163,74,.12)}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.12;margin:18px 0 12px;letter-spacing:-1.2px}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{max-width:760px;margin:0 auto;color:#52617b;font-size:clamp(14px,1.6vw,17px);line-height:1.7}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 0}
+.chip{
+  border:1px solid var(--line);background:rgba(255,255,255,.72);color:#33405a;border-radius:999px;padding:8px 12px;
+  font-size:12.5px;cursor:pointer;transition:.15s;font-weight:600;
+}
+.chip:hover{background:#fff;border-color:#bfd0ff;color:var(--blue)}
+.card{
+  background:var(--card);border:1px solid rgba(255,255,255,.9);border-radius:24px;box-shadow:var(--shadow);
+  backdrop-filter:blur(14px);
+}
+.composer{margin:22px auto 0;max-width:900px;padding:14px}
+.composer textarea{
+  width:100%;border:0;outline:0;resize:none;background:transparent;font:inherit;font-size:17px;line-height:1.65;
+  min-height:86px;color:var(--ink);padding:6px 6px 2px;
+}
+.composer textarea::placeholder{color:#9aa8c0}
+.composer-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);
+  margin-top:8px;padding-top:10px;flex-wrap:wrap}
+.composer-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+select{
+  border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 10px;font:inherit;font-size:13px;
+  color:#28354f;outline:0;max-width:250px;
+}
+.btn{
+  border:0;border-radius:13px;padding:11px 16px;font:inherit;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;
+  justify-content:center;gap:7px;transition:.15s;font-size:14px;
+}
+.btn.primary{color:#fff;background:linear-gradient(135deg,var(--blue),var(--violet));box-shadow:0 10px 22px rgba(37,99,235,.28)}
+.btn.primary:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.btn.primary:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:#33405a}
+.btn.ghost:hover{border-color:#bfd0ff;color:var(--blue)}
+.btn.mic{background:#fff;border:1px solid var(--line);color:#33405a}
+.btn.mic.rec{background:#fff1ec;border-color:#ffc4b2;color:#e0522d;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,122,69,.10)}}
+.hint{font-size:12px;color:#7a88a2;margin:8px 2px 0;text-align:center}
+.result{margin:20px auto 0;max-width:900px;padding:18px 20px 16px;display:none}
+.result.show{display:block;animation:up .25s ease-out}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.result-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.result-title{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--green)}
+.result-meta{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.tag{font-size:11.5px;background:#f1f5ff;border:1px solid #dfe8ff;color:#3b56a4;border-radius:999px;padding:5px 9px;font-weight:700}
+.content{line-height:1.8;font-size:15.5px;margin-top:14px;color:#1b2740;overflow-wrap:anywhere}
+.content h2,.content h3{font-size:16.5px;margin:14px 0 6px}
+.content p{margin:7px 0}
+.content ul,.content ol{margin:6px 0 10px;padding-left:22px}
+.content li{margin:3px 0}
+.content strong{color:#0f2a66}
+.result-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.thinking{display:inline-block;width:12px;height:12px;border:2px solid #cdd8f3;border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-1px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.feature-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:26px auto 0;max-width:900px}
+.feature{padding:16px 16px 15px;border-radius:18px;background:rgba(255,255,255,.66);border:1px solid var(--line)}
+.feature b{display:block;font-size:14px;margin-bottom:5px}
+.feature span{display:block;font-size:12.5px;line-height:1.65;color:#64728c}
+.section{margin:38px auto 0;max-width:900px}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.section h2{font-size:20px;margin:0;letter-spacing:-.3px}
+.section p{color:#64728c;font-size:13px;margin:6px 0 0}
+.model-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.model-card{display:flex;justify-content:space-between;gap:10px;padding:14px;border-radius:16px;background:rgba(255,255,255,.7);
+  border:1px solid var(--line);cursor:pointer;transition:.15s}
+.model-card:hover{border-color:#bfd0ff;background:#fff}
+.model-card b{font-size:13.5px}
+.model-card small{display:block;color:#73809a;font-size:12px;margin-top:4px;line-height:1.5}
+.model-card .tag{flex:none}
+.foot{text-align:center;color:#8390a6;font-size:12px;line-height:1.9;margin-top:44px}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;place-items:center;z-index:50;padding:18px}
+.modal.show{display:grid}
+.modal-box{width:min(560px,100%);max-height:82vh;overflow:auto;background:#fff;border-radius:22px;padding:18px;box-shadow:0 30px 80px rgba(15,23,42,.25)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.modal-head h3{margin:0;font-size:17px}
+.modal-close{border:0;background:#f1f5ff;width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer;color:#40506e}
+.model-list{display:grid;gap:8px}
+.model-item{padding:11px 12px;border:1px solid var(--line);border-radius:14px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.model-item:hover{border-color:#bfd0ff;background:#f8faff}
+.model-item b{font-size:13.5px}
+.model-item small{display:block;color:#73809a;margin-top:3px;font-size:12px}
+.qr-box{text-align:center}
+.qr-box img{width:min(280px,80vw);height:auto;border:1px solid var(--line);border-radius:18px;padding:10px;background:#fff}
+.qr-link{font-size:12px;color:#4f5f7d;word-break:break-all;margin:10px 0}
+.desktop-only{display:inline-flex}
+@media (max-width:720px){
+  .wrap{padding:0 14px 40px}
+  header{padding-top:10px}
+  .brand{font-size:17px}
+  .logo{width:32px;height:32px;border-radius:10px;font-size:18px}
+  .nav .hide-mobile{display:none}
+  .hero{padding-top:24px}
+  .composer{padding:10px;border-radius:20px}
+  .composer textarea{font-size:16px;min-height:72px}
+  .desktop-only{display:none}
+  .feature-row{grid-template-columns:1fr}
+  .model-grid{grid-template-columns:1fr}
+  .result{padding:16px}
+  .section-head{display:block}
+  .section h2{font-size:18px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">福</div>
+      <div>阿福AI<small>AI 入口 · 一个KEY</small></div>
+    </div>
+    <div class="nav">
+      <span class="pill" id="keyPill">一个KEY · <b id="modelCount">…</b> 个模型</span>
+      <span class="pill btn desktop-only" id="qrBtn">📱 手机扫码</span>
+      <span class="pill btn" id="modelsBtn">模型库</span>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow"><i></i>阿福AI · 手机 / PC 同一个链接</div>
+    <h1>一句话，AI <em>把活干完</em></h1>
+    <p class="sub">不用装一堆 App，不用买一堆会员。<br>手机、电脑同一个链接，开口说要做啥，直接拿结果。</p>
+    <div class="chips" id="chips">
+      <button class="chip" data-text="帮我写一份门店周年庆活动方案，要能直接执行">写门店周年庆活动方案</button>
+      <button class="chip" data-text="写3条发朋友圈的活动文案，每条不超过40字">写3条朋友圈文案</button>
+      <button class="chip" data-text="把这段话压缩成5条要点，语气简单直接">总结成5条要点</button>
+      <button class="chip" data-text="做一份小程序/盒子的产品报价单，包含3个套餐">做产品报价单</button>
+    </div>
+  </section>
+
+  <section class="card composer">
+    <textarea id="input" placeholder="比如：帮我写一份门店周年庆活动方案…" rows="3"></textarea>
+    <div class="composer-foot">
+      <div class="composer-left">
+        <select id="modelSelect"><option value="auto">自动（推荐）</option></select>
+        <button class="btn mic" id="micBtn" type="button">🎤 说话</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="hint" id="inputHint" style="margin:0">自动选模型 · 一个KEY</span>
+        <button class="btn primary" id="sendBtn" type="button">开始干活 →</button>
+      </div>
+    </div>
+  </section>
+  <div class="hint">按 Ctrl / ⌘ + Enter 发送 · 手机浏览器可“添加到主屏幕”，当 App 用</div>
+
+  <section class="card result" id="resultCard">
+    <div class="result-head">
+      <div class="result-title"><span class="dot" id="resDot"></span><span id="resTitle">正在办…</span></div>
+      <div class="result-meta" id="resMeta"></div>
+    </div>
+    <div class="content" id="content"></div>
+    <div class="result-foot">
+      <button class="btn ghost" id="copyBtn" type="button">复制结果</button>
+      <button class="btn ghost" id="againBtn" type="button">再办一件</button>
+    </div>
+  </section>
+
+  <section class="feature-row">
+    <div class="feature"><b>一个入口</b><span>手机 + 电脑同一个链接；不用在十几个 App 之间来回切。</span></div>
+    <div class="feature"><b>一个 KEY</b><span>统一调用模型；不用每家都注册、每家都充值会员。</span></div>
+    <div class="feature"><b>自动调度</b><span>复杂任务上专家模型，轻任务用快速模型；本地模型可选。</span></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div><h2>模型库 · 一个 KEY 自动调度</h2><p>按任务、质量和成本自动选；也可以手动指定。</p></div>
+      <button class="pill btn" id="modelsBtn2">查看全部</button>
+    </div>
+    <div class="model-grid" id="modelGrid"></div>
+  </section>
+
+  <div class="foot">
+    阿福AI · AI 入口 MVP<br>
+    一个入口 · 一个KEY · 手机电脑同链接
+  </div>
+</div>
+
+<div class="modal" id="qrModal">
+  <div class="modal-box qr-box">
+    <div class="modal-head"><h3>手机扫码，直接用</h3><button class="modal-close" data-close="qrModal">×</button></div>
+    <img id="qrImg" alt="扫码打开">
+    <div class="qr-link" id="qrLink"></div>
+    <button class="btn ghost" id="qrCopy" type="button">复制链接</button>
+  </div>
+</div>
+
+<div class="modal" id="modelsModal">
+  <div class="modal-box">
+    <div class="modal-head"><h3>模型库</h3><button class="modal-close" data-close="modelsModal">×</button></div>
+    <p style="color:#73809a;font-size:12.5px;margin:0 0 12px">一个KEY已接入 DeepSeek 全系；点击模型可指定本次使用。火山方舟 / 硅基流动 / OpenRouter / DGRID 接口已预留，开通即用。</p>
+    <div class="model-list" id="modelList"></div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+let models = [], lastText = '', busy = false, recognition = null, recOn = false, lanUrl = '', publicMode = false;
+
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function md(t){
+  t = esc(t || '');
+  t = t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  const lines = t.split('\n'); let html = '', inUl = false, inOl = false;
+  const close = () => { if(inUl){html+='</ul>';inUl=false;} if(inOl){html+='</ol>';inOl=false;} };
+  for (const raw of lines){
+    const line = raw.trim();
+    if (!line){ close(); html += '<br>'; continue; }
+    let m = line.match(/^(#{1,3})\s+(.+)$/);
+    if (m){ close(); html += '<h3>'+m[2]+'</h3>'; continue; }
+    if (/^[-*]\s+/.test(line)){
+      if (inOl){html+='</ol>';inOl=false;}
+      if (!inUl){html+='<ul>';inUl=true;}
+      html += '<li>'+line.replace(/^[-*]\s+/,'')+'</li>'; continue;
+    }
+    if (/^\d+[\.、]\s+/.test(line)){
+      if (inUl){html+='</ul>';inUl=false;}
+      if (!inOl){html+='<ol>';inOl=true;}
+      html += '<li>'+line.replace(/^\d+[\.、]\s+/,'')+'</li>'; continue;
+    }
+    close(); html += '<p>'+line+'</p>';
+  }
+  close();
+  return html;
+}
+
+async function loadModels(){
+  try{
+    const r = await fetch('/api/models');
+    const d = await r.json();
+    models = d.models || [];
+    lanUrl = d.lan_url || '';
+    $('#modelCount').textContent = models.length;
+    const sel = $('#modelSelect');
+    sel.innerHTML = '<option value="auto">自动（推荐）</option>' + models.map(m => `<option value="${m.id}">${esc(m.label)}（${esc(m.tag)}）</option>`).join('');
+    $('#modelGrid').innerHTML = models.slice(0,4).map(m => `
+      <div class="model-card" data-id="${m.id}">
+        <div><b>${esc(m.label)}</b><small>${esc(m.desc)}</small></div>
+        <span class="tag">${esc(m.tag)}</span>
+      </div>`).join('');
+    $('#modelList').innerHTML = models.map(m => `
+      <div class="model-item" data-id="${m.id}">
+        <div><b>${esc(m.label)}</b><small>${esc(m.desc)}</small></div>
+        <span class="tag">${esc(m.tag)}</span>
+      </div>`).join('');
+    $$('.model-card,.model-item').forEach(el => el.addEventListener('click', () => {
+      $('#modelSelect').value = el.dataset.id;
+      closeModal('modelsModal');
+      window.scrollTo({top:0,behavior:'smooth'});
+      $('#input').focus();
+    }));
+  }catch(e){
+    // GitHub Pages 等纯静态托管没有 /api：自动切到公网演示通道（不依赖本机）
+    publicMode = true;
+    $('#keyPill').innerHTML = '公网演示版 · 在线';
+    $('#modelSelect').style.display = 'none';
+    $('#qrBtn').style.display = 'none';
+    $('#modelsBtn').style.display = 'none';
+    const sec = document.querySelector('.section'); if (sec) sec.style.display = 'none';
+    $('#inputHint').textContent = '公网演示通道';
+    document.querySelector('.foot').innerHTML = '阿福AI · 公网演示版<br>完整版：一个入口 · 一个KEY · 6 个模型（本机/盒子）';
+  }
+}
+function openModal(id){ $('#'+id).classList.add('show'); }
+function closeModal(id){ $('#'+id).classList.remove('show'); }
+$$('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+$('#modelsBtn').addEventListener('click', () => openModal('modelsModal'));
+$('#modelsBtn2').addEventListener('click', () => openModal('modelsModal'));
+
+function setBusy(on){
+  busy = on;
+  $('#sendBtn').disabled = on;
+  $('#sendBtn').textContent = on ? '正在办…' : '开始干活 →';
+  $('#input').disabled = on;
+  $('#modelSelect').disabled = on;
+  $('#micBtn').disabled = on;
+}
+
+function resetResult(){
+  lastText = '';
+  $('#content').innerHTML = '';
+  $('#resMeta').innerHTML = '';
+  $('#resTitle').textContent = '正在办…';
+  $('#resDot').style.background = '#f59e0b';
+  $('#copyBtn').style.display = 'none';
+  $('#againBtn').style.display = 'none';
+}
+
+function parseSSE(block){
+  for (const line of block.split('\n')){
+    if (!line.startsWith('data: ')) continue;
+    let d; try{ d = JSON.parse(line.slice(6)); }catch(e){ continue; }
+    handleEvent(d);
+  }
+}
+function handleEvent(d){
+  if (d.type === 'start'){
+    $('#resTitle').textContent = '正在办…';
+    $('#resMeta').innerHTML = `<span class="tag">${esc(d.label)}</span><span class="tag">${esc(d.reason||'')}</span>`;
+    if (d.local) $('#resMeta').innerHTML += '<span class="tag">本地</span>';
+    $('#resultCard').classList.add('show');
+  } else if (d.type === 'delta'){
+    lastText += d.text || '';
+    $('#content').innerHTML = md(lastText);
+    const c = $('#resultCard'); window.scrollTo({top: Math.max(0, c.offsetTop - 90), behavior:'smooth'});
+  } else if (d.type === 'usage'){
+    const u = d.usage || {};
+    $('#resMeta').innerHTML += `<span class="tag">Tokens ${u.total_tokens ?? '-'}（入 ${u.prompt_tokens ?? '-'} / 出 ${u.completion_tokens ?? '-'}）</span>`;
+  } else if (d.type === 'done'){
+    $('#resTitle').textContent = '办好了';
+    $('#resDot').style.background = '#16a34a';
+    $('#resMeta').innerHTML += `<span class="tag">${(d.elapsed_ms/1000).toFixed(1)} 秒</span>`;
+    $('#copyBtn').style.display = 'inline-flex';
+    $('#againBtn').style.display = 'inline-flex';
+  } else if (d.type === 'error'){
+    $('#resTitle').textContent = '没办成';
+    $('#resDot').style.background = '#dc2626';
+    $('#content').innerHTML = `<p style="color:#b91c1c">${esc(d.message || '出错了')}</p>`;
+    $('#copyBtn').style.display = 'none';
+    $('#againBtn').style.display = 'inline-flex';
+  }
+}
+
+async function sendPublic(text){
+  const t0 = Date.now();
+  $('#resTitle').textContent = '正在办…';
+  $('#resDot').style.background = '#f59e0b';
+  $('#resMeta').innerHTML = '<span class="tag">公网演示通道</span>';
+  $('#copyBtn').style.display = 'none';
+  $('#againBtn').style.display = 'none';
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 90000);
+  try{
+    const r = await fetch('https://text.pollinations.ai/openai', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'openai-fast',
+        messages:[
+          {role:'system', content:'你是阿福AI，一个帮普通人把活干完的AI入口。直接交付可用的结果，不要问一串问题；信息不足时先给可用版本，并列出需要补充的1-3项。用中文，结构清晰，不要用Markdown表格。'},
+          {role:'user', content:text}
+        ],
+        max_tokens:1100,
+        temperature:0.7
+      }),
+      signal: ac.signal
+    });
+    if (!r.ok) {
+      let msg = 'HTTP ' + r.status;
+      try{ msg += ' ' + (await r.text()).slice(0,120); }catch(e){}
+      throw new Error(msg);
+    }
+    const d = await r.json();
+    const txt = (((d.choices || [{}])[0].message || {}).content || '').trim();
+    if (!txt) throw new Error('没有返回内容');
+    lastText = txt;
+    $('#content').innerHTML = md(txt);
+    $('#resTitle').textContent = '办好了';
+    $('#resDot').style.background = '#16a34a';
+    $('#resMeta').innerHTML += `<span class="tag">${((Date.now()-t0)/1000).toFixed(1)} 秒</span>`;
+    $('#copyBtn').style.display = 'inline-flex';
+    $('#againBtn').style.display = 'inline-flex';
+  }catch(e){
+    handleEvent({type:'error', message:'公网演示通道暂时不可用，请稍后再试'});
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+async function send(){
+  if (busy) return;
+  const text = $('#input').value.trim();
+  if (!text) { $('#input').focus(); return; }
+  resetResult();
+  setBusy(true);
+  $('#resultCard').classList.add('show');
+  if (publicMode) {
+    try { await sendPublic(text); }
+    finally { setBusy(false); }
+    return;
+  }
+  try{
+    const res = await fetch('/api/chat', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({message:text, model: $('#modelSelect').value})
+    });
+    if (!res.ok || !res.body){
+      let msg = '请求失败';
+      try{ const j = await res.json(); msg = j.error || msg; }catch(e){}
+      handleEvent({type:'error', message: msg});
+      return;
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while(true){
+      const {value, done} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream:true});
+      let parts = buf.split('\n\n');
+      buf = parts.pop();
+      for (const p of parts) parseSSE(p);
+    }
+    if (buf.trim()) parseSSE(buf);
+  }catch(e){
+    handleEvent({type:'error', message:'网络/服务暂时不可用，请稍后再试'});
+  }finally{
+    setBusy(false);
+  }
+}
+
+$('#sendBtn').addEventListener('click', send);
+$('#input').addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); send(); }
+});
+$$('.chip').forEach(c => c.addEventListener('click', () => {
+  $('#input').value = c.dataset.text; $('#input').focus();
+}));
+$('#againBtn').addEventListener('click', () => {
+  $('#input').value = ''; $('#content').innerHTML=''; lastText='';
+  $('#resultCard').classList.remove('show'); $('#input').focus();
+});
+$('#copyBtn').addEventListener('click', async () => {
+  try{ await navigator.clipboard.writeText(lastText); $('#copyBtn').textContent = '已复制 ✓'; setTimeout(()=>$('#copyBtn').textContent='复制结果', 1500); }
+  catch(e){ $('#copyBtn').textContent = '复制失败'; }
+});
+
+// 手机扫码
+$('#qrBtn').addEventListener('click', () => {
+  let url = location.origin + location.pathname;
+  if (['127.0.0.1','localhost','::1'].includes(location.hostname) && lanUrl) url = lanUrl;
+  $('#qrLink').textContent = url;
+  $('#qrImg').src = '/api/qr?url=' + encodeURIComponent(url) + '&t=' + Date.now();
+  openModal('qrModal');
+});
+$('#qrCopy').addEventListener('click', async () => {
+  try{ await navigator.clipboard.writeText(location.origin + location.pathname); $('#qrCopy').textContent='已复制 ✓'; setTimeout(()=>$('#qrCopy').textContent='复制链接',1500);}catch(e){}
+});
+
+// 语音：浏览器支持就显示，不支持就隐藏
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR){
+  $('#micBtn').style.display = 'none';
+} else {
+  recognition = new SR();
+  recognition.lang = 'zh-CN';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+  recognition.onstart = () => { recOn = true; $('#micBtn').classList.add('rec'); $('#micBtn').textContent = '正在听…'; };
+  recognition.onend = () => { recOn = false; $('#micBtn').classList.remove('rec'); $('#micBtn').textContent = '🎤 说话'; };
+  recognition.onerror = () => { $('#inputHint').textContent = '语音没听清，直接打字也行'; };
+  recognition.onresult = (e) => {
+    let s = '';
+    for (let i=0;i<e.results.length;i++) s += e.results[i][0].transcript;
+    $('#input').value = s;
+    if (e.results[e.results.length-1].isFinal && s.trim().length > 2) {
+      setTimeout(() => { if (!busy) send(); }, 250);
+    }
+  };
+  $('#micBtn').addEventListener('click', () => {
+    if (recOn) { try{ recognition.stop(); }catch(e){} return; }
+    try{ recognition.start(); }catch(e){ $('#inputHint').textContent = '麦克风不可用，直接打字也行'; }
+  });
+}
+
+loadModels();
+</script>
+</body>
+</html>
