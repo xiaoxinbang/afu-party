@@ -15,7 +15,7 @@ jobs:
           python-version: "3.12"
 
       - name: install python deps
-        run: python -m pip install --quiet flask requests qrcode faster-whisper
+        run: python -m pip install --quiet flask requests qrcode faster-whisper==1.2.1 av==18.0.0
 
       - name: warm speech model
         continue-on-error: true
