@@ -24,6 +24,19 @@ jobs:
         run: |
           python -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"
 
+      - name: install ollama and free Qwen models
+        run: |
+          curl -fsSL https://ollama.com/install.sh -o /tmp/ollama_install.sh
+          sh /tmp/ollama_install.sh
+          nohup ollama serve > ollama.log 2>&1 &
+          for i in $(seq 1 45); do
+            if curl -sf http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 1
+          done
+          ollama pull qwen2.5:0.5b
+          ollama pull qwen2.5:1.5b
+          curl -sS http://127.0.0.1:11434/api/tags
+
       - name: start server
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}

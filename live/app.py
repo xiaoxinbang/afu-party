@@ -62,6 +62,10 @@ MODELS = {
         "provider": "deepseek", "model": "deepseek-chat", "label": "DeepSeek Chat",
         "tag": "通用", "desc": "通用问答与对话", "max_tokens": 900, "local": False,
     },
+    "deepseek-reasoner": {
+        "provider": "deepseek", "model": "deepseek-reasoner", "label": "DeepSeek Reasoner",
+        "tag": "推理", "desc": "复杂推理、数学、逻辑", "max_tokens": 1200, "local": False,
+    },
     "local-afu2": {
         "provider": "ollama", "model": "afu2:latest", "label": "本地 Qwen 1.8B",
         "tag": "本地", "desc": "离线、隐私任务（本机 Ollama）", "max_tokens": 400, "local": True,
@@ -70,7 +74,28 @@ MODELS = {
         "provider": "ollama", "model": "afu:latest", "label": "本地 Qwen 0.5B",
         "tag": "本地极速", "desc": "极短问答（本机 Ollama）", "max_tokens": 250, "local": True,
     },
+    "qwen-0.5b": {
+        "provider": "ollama", "model": "qwen2.5:0.5b", "label": "Qwen 0.5B 免费",
+        "tag": "免费", "desc": "简单问候/极短任务（云端 Ollama 免费层）", "max_tokens": 180, "local": True, "public_only": True,
+    },
+    "qwen-1.5b": {
+        "provider": "ollama", "model": "qwen2.5:1.5b", "label": "Qwen 1.5B 免费",
+        "tag": "免费", "desc": "简单问答/短句（云端 Ollama 免费层）", "max_tokens": 350, "local": True, "public_only": True,
+    },
 }
+
+
+def visible_models():
+    out = {}
+    for k, v in MODELS.items():
+        if PUBLIC_ONLY:
+            if v.get("local") and not v.get("public_only"):
+                continue
+        else:
+            if v.get("public_only"):
+                continue
+        out[k] = v
+    return out
 
 SYSTEM_PROMPT = (
     "你是阿福AI，一个帮普通人把活干完的AI入口。"
@@ -124,13 +149,31 @@ def allowed(ip):
 
 
 def choose_model(text, requested):
-    if requested and requested != "auto" and requested in MODELS:
-        return requested, "你手动选了 " + MODELS[requested]["label"]
+    vm = visible_models()
+    if requested and requested != "auto" and requested in vm:
+        return requested, "你手动选了 " + vm[requested]["label"]
     t = (text or "").strip()
-    if any(k in t for k in ("代码", "编程", "脚本", "报错", "算法", "架构", "方案", "策划", "报告",
-                            "标书", "合同", "预算", "商业计划", "分析", "PPT", "ppt", "长文")) or len(t) > 300:
+    complex_word = any(k in t for k in ("代码", "编程", "脚本", "报错", "算法", "架构", "方案", "策划", "报告",
+                                         "标书", "合同", "预算", "商业计划", "分析", "PPT", "ppt", "长文"))
+    creative_word = any(k in t for k in ("翻译", "总结", "摘要", "润色", "改写", "文案", "朋友圈", "标题", "邮件"))
+
+    if PUBLIC_ONLY:
+        # 免费 → DeepSeek → 更强模型：简单任务先走 Ollama/Qwen；难任务才花钱
+        if any(k in t for k in ("证明", "推理", "数学", "逻辑", "为什么")) and len(t) > 60:
+            return "deepseek-reasoner", "硬推理：自动用 DeepSeek Reasoner"
+        if complex_word or len(t) > 300:
+            return "deepseek-v4-pro", "复杂任务：自动用 DeepSeek V4 Pro，保证质量"
+        if creative_word:
+            return "deepseek-flash", "创作/整理：自动用 DeepSeek Flash，省钱"
+        if len(t) <= 12:
+            return "qwen-0.5b", "极短任务：免费 Qwen 0.5B，不花 DeepSeek 额度"
+        if len(t) <= 120:
+            return "qwen-1.5b", "简单问答：免费 Qwen 1.5B，不花 DeepSeek 额度"
+        return "deepseek-v4-flash", "日常任务：自动选 DeepSeek 性价比模型"
+
+    if complex_word or len(t) > 300:
         return "deepseek-v4-pro", "复杂任务：自动用专家模型，保证质量"
-    if any(k in t for k in ("翻译", "总结", "摘要", "润色", "改写", "文案", "朋友圈", "标题", "邮件", "简短", "一句话")) or len(t) <= 20:
+    if creative_word or len(t) <= 20:
         return "deepseek-flash", "轻任务：自动用快速模型，省钱"
     return "deepseek-v4-flash", "日常任务：自动选性价比模型"
 
@@ -237,11 +280,11 @@ def lan_ip():
 @app.route("/api/models")
 def api_models():
     return jsonify({
-        "models": [{"id": k, **v} for k, v in MODELS.items() if not (PUBLIC_ONLY and v.get("local"))],
+        "models": [{"id": k, **v} for k, v in visible_models().items()],
         "auto": {"label": "自动（推荐）", "desc": "按任务自动选：复杂上专家，简单用快速"},
         "provider": "DeepSeek + 本地 Ollama",
         "key_ready": bool(deepseek_key()),
-        "local_ready": not PUBLIC_ONLY,
+        "local_ready": (not PUBLIC_ONLY) or any(v.get("public_only") for v in MODELS.values()),
         "lan_url": "http://%s:%d/" % (lan_ip(), PORT),
     })
 
@@ -376,7 +419,7 @@ def api_qr():
 
 @app.route("/api/health")
 def api_health():
-    return jsonify({"ok": True, "key_ready": bool(deepseek_key()), "models": len(MODELS), "port": PORT})
+    return jsonify({"ok": True, "key_ready": bool(deepseek_key()), "models": len(visible_models()), "port": PORT})
 
 
 @app.route("/api/chat", methods=["POST"])
@@ -389,7 +432,7 @@ def api_chat():
     if not allowed(ip):
         return jsonify({"error": "演示请求有点快，请一分钟后再试"}), 429
     chosen, reason = choose_model(text, data.get("model") or "auto")
-    if PUBLIC_ONLY and MODELS.get(chosen, {}).get("local"):
+    if PUBLIC_ONLY and MODELS.get(chosen, {}).get("local") and not MODELS.get(chosen, {}).get("public_only"):
         chosen, reason = "deepseek-v4-flash", "公网版未接本地模型，已自动改用快速模型"
     spec = MODELS[chosen]
     t0 = time.time()
