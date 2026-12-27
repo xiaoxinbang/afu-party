@@ -45,6 +45,9 @@ if not STT_MODEL_PATH:
         STT_MODEL_PATH = _candidate
 _stt_model = None
 _stt_lock = threading.Lock()
+_ocr_model = None
+_ocr_lock = threading.Lock()
+_ocr_v3 = False
 
 # 模型目录：一个 KEY 下的可选模型 / 自动路由候选
 MODELS = {
@@ -468,6 +471,97 @@ def api_tts():
         return send_file(path, mimetype="audio/mpeg", max_age=3600)
     except Exception as e:
         return jsonify({"error": "语音合成失败：" + type(e).__name__}), 503
+
+
+def get_ocr_model():
+    global _ocr_model, _ocr_v3
+    if _ocr_model is None:
+        with _ocr_lock:
+            if _ocr_model is None:
+                try:
+                    from rapidocr import RapidOCR as _RapidOCR
+                    _ocr_model = _RapidOCR()
+                    _ocr_v3 = True
+                except Exception:
+                    from rapidocr_onnxruntime import RapidOCR as _RapidOCR
+                    _ocr_model = _RapidOCR()
+                    _ocr_v3 = False
+    return _ocr_model
+
+
+@app.route("/api/vision", methods=["POST"])
+def api_vision():
+    """低成本看图：本地 OCR 抽文字，再交给 DeepSeek 解读；图片本身不上传模型。"""
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr or "?").split(",")[0].strip()
+    if not allowed(ip):
+        return jsonify({"error": "看图请求有点快，请稍后再试"}), 429
+    f = request.files.get("image")
+    if not f:
+        return jsonify({"error": "没有收到图片"}), 400
+    prompt = (request.form.get("prompt") or "").strip()
+    ext = os.path.splitext(f.filename or "")[1].lower()
+    if ext not in (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"):
+        ext = ".png"
+    fd, path = tempfile.mkstemp(suffix=ext, dir=BASE)
+    os.close(fd)
+    try:
+        f.save(path)
+        if os.path.getsize(path) < 500:
+            return jsonify({"error": "图片太小，换一张清楚的"}), 400
+        engine = get_ocr_model()
+        with _ocr_lock:
+            out = engine(path)
+        lines = []
+        if _ocr_v3:
+            for txt in list(getattr(out, "txts", None) or []):
+                txt = str(txt).strip()
+                if txt:
+                    lines.append(txt)
+        else:
+            result, _elapse = out
+            for item in result or []:
+                if isinstance(item, (list, tuple)) and len(item) >= 2:
+                    txt = str(item[1]).strip()
+                    if txt:
+                        lines.append(txt)
+        ocr = "\n".join(lines).strip()
+        if not ocr:
+            return jsonify({"error": "这张图里没识别到文字。这版是低成本的图片文字识别；纯图片理解要等视觉模型接入"}), 422
+        ocr = ocr[:5000]
+        user_q = prompt or "请用中文告诉我：图片里有什么关键信息？我能怎么用、怎么省钱？信息不足就列1-3项需要补充的。"
+        key = deepseek_key()
+        if not key:
+            return jsonify({"error": "未配置 DeepSeek Key"}), 503
+        body = {
+            "model": "deepseek-v4-flash",
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT + "你只能看到图片的OCR文字，看不到图片本身；不要编造图里不存在的视觉细节。"},
+                {"role": "user", "content": "图片OCR文字：\n" + ocr + "\n\n用户问题：" + user_q},
+            ],
+            "max_tokens": 800,
+            "temperature": 0.4,
+            "stream": False,
+            "thinking": {"type": "disabled"},
+        }
+        t0 = time.time()
+        r = requests.post(DEEPSEEK_BASE.rstrip("/") + "/chat/completions",
+                          headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+                          json=body, timeout=(15, 120))
+        if r.status_code != 200:
+            return jsonify({"error": "模型读图失败：" + r.text[:180]}), 502
+        d = r.json()
+        answer = (((d.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+        if not answer:
+            return jsonify({"error": "模型没有返回内容"}), 502
+        return jsonify({"text": answer, "ocr": ocr[:1200], "model": "DeepSeek V4 Flash（OCR 看图）",
+                        "elapsed_ms": int((time.time() - t0) * 1000)})
+    except Exception as e:
+        return jsonify({"error": "看图失败：" + type(e).__name__ + "：" + str(e)[:140]}), 503
+    finally:
+        try:
+            os.remove(path)
+        except Exception:
+            pass
 
 
 @app.route("/api/qr")

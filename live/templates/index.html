@@ -116,6 +116,12 @@ select{
 .audio-ctrl{border:1px solid var(--line);background:#fff;color:#33405a;border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
 .audio-ctrl:hover{border-color:#bfd0ff;color:var(--blue)}
 .audio-status{font-size:11.5px;color:#7a88a2;font-weight:600;margin-left:auto}
+.img-btn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;color:#33405a;border-radius:12px;padding:9px 10px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+.img-btn:hover{border-color:#bfd0ff;color:var(--blue)}
+.img-preview{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:6px 8px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.img-preview img{width:44px;height:44px;object-fit:cover;border-radius:8px}
+.img-preview span{flex:1;min-width:0;font-size:12px;color:#52617b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.img-preview button{border:1px solid var(--line);background:#fff;border-radius:50%;width:26px;height:26px;cursor:pointer;color:#52617b;font-weight:800}
 @media (max-width:720px){.audio-bar{padding:6px 10px;gap:6px}.audio-status{display:none}}
 .hint{font-size:12px;color:#7a88a2;margin:8px 2px 0;text-align:center}
 .result{margin:20px auto 0;max-width:900px;padding:18px 20px 16px;display:none}
@@ -203,7 +209,7 @@ select{
       <input type="checkbox" id="ttsOn" checked><span>🔊 自动朗读</span>
     </label>
     <button class="audio-ctrl" id="ttsPauseBtn" type="button" style="display:none">▶ 读给我听</button>
-    <button class="audio-ctrl" id="ttsStopBtn" type="button" style="display:none">⏹ 停止</button>
+    <button class="audio-ctrl" id="ttsStopBtn" type="button" style="display:none">⏹ 关闭</button>
     <span class="audio-status" id="ttsStatus" aria-live="polite">自动朗读</span>
   </div>
   </div>
@@ -222,6 +228,11 @@ select{
 
   <section class="card composer">
     <textarea id="input" placeholder="比如：帮我写一份门店周年庆活动方案…" rows="3"></textarea>
+    <div class="img-preview" id="imgPreview" style="display:none">
+      <img id="imgThumb" alt="图片预览">
+      <span id="imgName"></span>
+      <button type="button" id="imgRemove" aria-label="移除图片">×</button>
+    </div>
     <div class="voice-wrap">
       <button class="hold-btn" id="holdBtn" type="button" aria-label="按住说话，松开自动发送">
         <span class="mic-ico">🎙️</span>
@@ -233,6 +244,8 @@ select{
     <div class="composer-foot">
       <div class="composer-left">
         <select id="modelSelect"><option value="auto">自动（推荐）</option></select>
+        <label class="img-btn" for="imgFile" title="拍照/选图，AI读图中文字并解读">📷 图片</label>
+        <input type="file" id="imgFile" accept="image/*" style="display:none">
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <span class="hint" id="inputHint" style="margin:0">自动选模型 · 一个KEY</span>
@@ -296,6 +309,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 let models = [], lastText = '', busy = false, recOn = false, lanUrl = '', publicMode = false;
 let ttsAudio = null, ttsUrl = null, ttsReq = 0, ttsPrimed = false, ttsState = 'idle', ttsControlsVisible = false;
+let selectedImage = null, imgUrl = null;
 const AUDIO_SILENT = 'data:audio/wav;base64,UklGRmQBAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
 let voiceRecorder = null, voiceStream = null, voiceChunks = [], voiceActive = false, voiceDown = false, voiceDownAt = 0, voiceStopRequested = false, speechRec = null, speechActive = false;
 
@@ -587,6 +601,57 @@ function toggleTTS(){
   speakAI(lastText, true);
 }
 
+function clearImage(){
+  selectedImage = null;
+  if (imgUrl) { try{ URL.revokeObjectURL(imgUrl); }catch(e){} imgUrl = null; }
+  const f = $('#imgFile'); if (f) f.value = '';
+  const p = $('#imgPreview'); if (p) p.style.display = 'none';
+  const t = $('#imgThumb'); if (t) t.removeAttribute('src');
+  const n = $('#imgName'); if (n) n.textContent = '';
+  $('#input').placeholder = '比如：帮我写一份门店周年庆活动方案…';
+}
+
+function chooseImage(file){
+  if (!file) { clearImage(); return; }
+  if (file.size > 20 * 1024 * 1024) { alert('图片超过20MB，换小一点的'); clearImage(); return; }
+  selectedImage = file;
+  if (imgUrl) { try{ URL.revokeObjectURL(imgUrl); }catch(e){} }
+  imgUrl = URL.createObjectURL(file);
+  $('#imgThumb').src = imgUrl;
+  $('#imgName').textContent = file.name || '图片';
+  $('#imgPreview').style.display = 'flex';
+  $('#input').placeholder = '比如：这张菜单有什么推荐？怎么买更省？';
+  $('#input').focus();
+}
+
+async function sendVision(text){
+  const t0 = Date.now();
+  const fd = new FormData();
+  fd.append('image', selectedImage);
+  if (text) fd.append('prompt', text);
+  try {
+    const r = await fetch('/api/vision', {method:'POST', body: fd});
+    let d = {};
+    try { d = await r.json(); } catch(e) { throw new Error('看图服务返回异常'); }
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    const answer = (d.text || '').trim();
+    if (!answer) throw new Error('没有返回内容');
+    lastText = answer;
+    $('#content').innerHTML = md(answer);
+    $('#resTitle').textContent = '看好了';
+    $('#resDot').style.background = '#16a34a';
+    $('#resMeta').innerHTML = `<span class="tag">图片识别</span><span class="tag">${esc(d.model||'')}</span><span class="tag">${((Date.now()-t0)/1000).toFixed(1)} 秒</span>`;
+    $('#copyBtn').style.display = 'inline-flex';
+    $('#againBtn').style.display = 'inline-flex';
+    ttsControlsVisible = true;
+    updateTTS();
+    maybeSpeak();
+    clearImage();
+  } catch(e) {
+    handleEvent({type:'error', message: e.message || '看图失败，请稍后再试'});
+  }
+}
+
 async function sendPublic(text){
   const t0 = Date.now();
   $('#resTitle').textContent = '正在办…';
@@ -639,10 +704,15 @@ async function sendPublic(text){
 async function send(){
   if (busy) return;
   const text = $('#input').value.trim();
-  if (!text) { $('#input').focus(); return; }
+  if (!text && !selectedImage) { $('#input').focus(); return; }
   resetResult();
   setBusy(true);
   $('#resultCard').classList.add('show');
+  if (selectedImage) {
+    try { await sendVision(text); }
+    finally { setBusy(false); }
+    return;
+  }
   if (publicMode) {
     try { await sendPublic(text); }
     finally { setBusy(false); }
@@ -687,6 +757,7 @@ $$('.chip').forEach(c => c.addEventListener('click', () => {
 }));
 $('#againBtn').addEventListener('click', () => {
   $('#input').value = ''; $('#content').innerHTML=''; lastText='';
+  clearImage();
   stopTTS(true); ttsControlsVisible = false; updateTTS();
   $('#resultCard').classList.remove('show'); $('#input').focus();
 });
@@ -694,10 +765,17 @@ $('#copyBtn').addEventListener('click', async () => {
   try{ await navigator.clipboard.writeText(lastText); $('#copyBtn').textContent = '已复制 ✓'; setTimeout(()=>$('#copyBtn').textContent='复制结果', 1500); }
   catch(e){ $('#copyBtn').textContent = '复制失败'; }
 });
+$('#imgFile').addEventListener('change', e => {
+  chooseImage((e.target.files || [])[0] || null);
+});
+$('#imgRemove').addEventListener('click', clearImage);
 $('#ttsPauseBtn').addEventListener('click', toggleTTS);
 $('#ttsStopBtn').addEventListener('click', () => {
+  // “关闭”同时关掉自动朗读，避免下一轮又自己播放
+  $('#ttsOn').checked = false;
+  try{ localStorage.setItem('afu_tts', '0'); }catch(e){}
   stopTTS(true);
-  ttsControlsVisible = true;
+  ttsControlsVisible = !!lastText;
   updateTTS();
 });
 $('#ttsOn').addEventListener('change', () => {
